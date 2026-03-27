@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Minha Leitura Bíblica</title>
+
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#b2dfdb">
+    
+    <link rel="icon" href="https://img.icons8.com/fluency/96/natural-food.png">
+
+    <style>
+        :root {
+            --mint-bg: linear-gradient(135deg, #e0f2f1 0%, #b2dfdb 100%);
+            --glass: rgba(255, 255, 255, 0.6);
+            --mint-dark: #00796b;
+            --mint-light: #4db6ac;
+            --text: #2d4f4b;
+        }
+
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: var(--mint-bg); 
+            background-attachment: fixed;
+            margin: 0; padding: 20px; color: var(--text);
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .header {
+            position: fixed; top: 0; width: 100%; background: var(--glass);
+            backdrop-filter: blur(10px); z-index: 100; padding: 15px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); text-align: center;
+        }
+
+        .progress-container {
+            width: 80%; height: 8px; background: rgba(0,0,0,0.1);
+            border-radius: 10px; margin: 10px auto; overflow: hidden;
+        }
+
+        #bar { height: 100%; width: 0%; background: var(--mint-dark); transition: 0.5s; }
+
+        .content { margin-top: 100px; width: 100%; max-width: 500px; }
+
+        .book-section {
+            background: var(--glass); backdrop-filter: blur(5px);
+            margin-bottom: 10px; border-radius: 15px; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .book-header {
+            padding: 15px; cursor: pointer; display: flex;
+            justify-content: space-between; font-weight: bold;
+            background: rgba(255,255,255,0.2);
+        }
+
+        .chapters-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(45px, 1fr));
+            gap: 8px; padding: 15px; display: none; /* Escondido por padrão */
+        }
+
+        .chapter {
+            aspect-ratio: 1/1; background: white; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.8em; font-weight: bold; cursor: pointer;
+            transition: 0.2s; border: 1px solid #b2dfdb;
+        }
+
+        .chapter.read {
+            background: var(--mint-dark); color: white; border-color: var(--mint-dark);
+            transform: scale(0.9);
+        }
+
+        .testament-title {
+            margin: 20px 0 10px; font-size: 1.2em; color: var(--mint-dark);
+            text-transform: uppercase; letter-spacing: 2px; font-weight: 800;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div style="font-weight: 900;">📖 MEU PLANO BÍBLICO</div>
+    <div class="progress-container"><div id="bar"></div></div>
+    <small id="progresso-txt">0% concluído</small>
+</div>
+
+<div class="content" id="lista-biblia">
+    </div>
+
+<script>
+    // Configuração dos Livros (Nome: Total de Capítulos)
+    const biblia = {
+        "Antigo Testamento": {
+            "Gênesis": 50, "Êxodo": 40, "Levítico": 27, "Números": 36, "Deuteronômio": 34,
+            "Josué": 24, "Juízes": 21, "Rute": 4, "1 Samuel": 31, "2 Samuel": 24, "1 Reis": 22, "2 Reis": 25,
+            "1 Crônicas": 29, "2 Crônicas": 36, "Esdras": 10, "Neemias": 13, "Ester": 10, "Jó": 42, "Salmos": 150,
+            "Provérbios": 31, "Eclesiastes": 12, "Cantares": 8, "Isaías": 66, "Jeremias": 52, "Lamentações": 5,
+            "Ezequiel": 48, "Daniel": 12, "Oséias": 14, "Joel": 3, "Amós": 9, "Obadias": 1, "Jonas": 4, 
+            "Miquéias": 7, "Naum": 3, "Habacuque": 3, "Sofonias": 3, "Ageu": 2, "Zacarias": 14, "Malaquias": 4
+        },
+        "Novo Testamento": {
+            "Mateus": 28, "Marcos": 16, "Lucas": 24, "João": 21, "Atos": 28, "Romanos": 16,
+            "1 Coríntios": 16, "2 Coríntios": 13, "Gálatas": 6, "Efésios": 6, "Filipenses": 4, "Colossenses": 4,
+            "1 Tessalonicenses": 5, "2 Tessalonicenses": 3, "1 Timóteo": 6, "2 Timóteo": 4, "Tito": 3, 
+            "Filemom": 1, "Hebreus": 13, "Tiago": 5, "1 Pedro": 5, "2 Pedro": 3, "1 João": 5, "2 João": 1, 
+            "3 João": 1, "Judas": 1, "Apocalipse": 22
+        }
+    };
+
+    const container = document.getElementById('lista-biblia');
+
+    function inicializar() {
+        for (const [testamento, livros] of Object.entries(biblia)) {
+            container.innerHTML += `<div class="testament-title">${testamento}</div>`;
+            
+            for (const [livro, caps] of Object.entries(livros)) {
+                let htmlLivro = `
+                    <div class="book-section">
+                        <div class="book-header" onclick="toggleBook('${livro}')">
+                            ${livro} <span id="count-${livro}">0/${caps}</span>
+                        </div>
+                        <div class="chapters-grid" id="grid-${livro}">`;
+                
+                for (let i = 1; i <= caps; i++) {
+                    const id = `${livro}-${i}`;
+                    const lido = localStorage.getItem(id) === 'true';
+                    htmlLivro += `<div class="chapter ${lido ? 'read' : ''}" id="btn-${id}" onclick="marcar('${livro}', ${i})">${i}</div>`;
+                }
+                
+                htmlLivro += `</div></div>`;
+                container.innerHTML += htmlLivro;
+            }
+        }
+        atualizarProgresso();
+    }
+
+    function toggleBook(livro) {
+        const grid = document.getElementById(`grid-${livro}`);
+        grid.style.display = grid.style.display === 'grid' ? 'none' : 'grid';
+    }
+
+    function marcar(livro, cap) {
+        const id = `${livro}-${cap}`;
+        const btn = document.getElementById(`btn-${id}`);
+        const status = localStorage.getItem(id) === 'true';
+        
+        localStorage.setItem(id, !status);
+        btn.classList.toggle('read');
+        atualizarProgresso();
+    }
+
+    function atualizarProgresso() {
+        const todosCaps = document.querySelectorAll('.chapter');
+        const lidos = document.querySelectorAll('.chapter.read');
+        const porc = Math.round((lidos.length / todosCaps.length) * 100);
+        
+        document.getElementById('bar').style.width = porc + '%';
+        document.getElementById('progresso-txt').innerText = porc + '% da Bíblia concluída 🌿';
+        
+        // Atualiza contagem individual de cada livro
+        for (const testamento in biblia) {
+            for (const livro in biblia[testamento]) {
+                const total = biblia[testamento][livro];
+                const marcados = document.querySelectorAll(`#grid-${livro} .chapter.read`).length;
+                document.getElementById(`count-${livro}`).innerText = `${marcados}/${total}`;
+            }
+        }
+    }
+
+    inicializar();
+</script>
+
+</body>
+</html>
